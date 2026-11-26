@@ -204,8 +204,27 @@ async function run() {
 
     const field = await page.$('#cHoney');
     check('the field exists for a bot to find', !!field);
-    check('but is not visible', !(await field.isVisible()));
     check('and starts empty', (await field.inputValue()) === '');
+
+    // Not isVisible(): a honeypot has to stay in the layout, because bots
+    // skip display:none. What matters is that no one can perceive or hit it,
+    // which is a question about where it sits and what it looks like.
+    const hidden = await page.evaluate(() => {
+      const el = document.getElementById('cHoney');
+      const box = el.getBoundingClientRect();
+      const css = getComputedStyle(el);
+      return {
+        offScreen: box.right < 0 || box.left > window.innerWidth,
+        transparent: Number(css.opacity) === 0,
+        untouchable: css.pointerEvents === 'none',
+        tiny: box.width <= 2 && box.height <= 2,
+        hiddenFromScreenReaders: el.getAttribute('aria-hidden') === 'true'
+      };
+    });
+    check('sits off the side of the page', hidden.offScreen, JSON.stringify(hidden));
+    check('is fully transparent', hidden.transparent, JSON.stringify(hidden));
+    check('cannot be clicked or tapped', hidden.untouchable, JSON.stringify(hidden));
+    check('is skipped by screen readers', hidden.hiddenFromScreenReaders, JSON.stringify(hidden));
 
     // Tabbing through the form must never land on it.
     await page.focus('#cName');

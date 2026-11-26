@@ -97,6 +97,23 @@ const SHIP_ICON =
   + '18.75h-2.25m0-11.177v-.958c0-.568-.422-1.048-.987-1.106a48.554 48.554 0 00-10.026 0 1.106 '
   + '1.106 0 00-.987 1.106v7.635m12-6.677v6.677m0 4.5v-4.5m0 0h-12"/></svg>';
 
+// Phrases FormSubmit refuses outright. These are what directory and SEO
+// touting actually says, not an attempt at a spam filter: a real customer
+// asking about a catalogue writes "katalog", not "free to be listed in".
+// Anything broader would start eating real messages, which costs more than
+// deleting a junk one.
+const SPAM_PHRASES = [
+  'free to be listed',
+  'catalog is free',
+  'add you to the',
+  'quick link to register',
+  'SEO',
+  'backlink',
+  'guest post',
+  'crypto',
+  'bitcoin'
+].join(',');
+
 // The age gate was remembered in sessionStorage, which is per tab. Open a
 // bottle in a new tab, click "Vina" from there, and that tab had never been
 // answered — so the customer was asked their age again, in the middle of
@@ -1189,7 +1206,16 @@ document.addEventListener('DOMContentLoaded', () => {
       const res = await fetch(FORMSUBMIT_ENDPOINT, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-        body: JSON.stringify({ _subject: `Kontakt: ${subject}`, _template: 'table', _captcha: 'false', name, email, subject, message })
+        body: JSON.stringify({
+          _subject: `Kontakt: ${subject}`,
+          _template: 'table',
+          _captcha: 'false',
+          // Whatever the honeypot caught, passed straight through: FormSubmit
+          // discards the submission when it arrives with anything in it.
+          _honey: document.getElementById('cHoney').value,
+          _blacklist: SPAM_PHRASES,
+          name, email, subject, message
+        })
       });
       if (!res.ok) throw new Error('HTTP ' + res.status);
       const data = await res.json();

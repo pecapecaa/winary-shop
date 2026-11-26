@@ -191,6 +191,34 @@ async function run() {
     await ctx.close();
   }
 
+  // ---- 9. The contact form's honeypot. It has to be findable by a bot and
+  // invisible to everyone else — if a real person can reach it and type in
+  // it, their message is silently thrown away, which is worse than the spam.
+  {
+    console.log('\n9. The contact form honeypot');
+    const ctx = await browser.newContext();
+    const page = await ctx.newPage();
+    await page.goto(BASE + '/');
+    await answerGate(page);
+    await page.waitForTimeout(200);
+
+    const field = await page.$('#cHoney');
+    check('the field exists for a bot to find', !!field);
+    check('but is not visible', !(await field.isVisible()));
+    check('and starts empty', (await field.inputValue()) === '');
+
+    // Tabbing through the form must never land on it.
+    await page.focus('#cName');
+    const reached = [];
+    for (let i = 0; i < 6; i++) {
+      await page.keyboard.press('Tab');
+      reached.push(await page.evaluate(() => document.activeElement.id));
+    }
+    check('and keyboard focus never reaches it', !reached.includes('cHoney'),
+      reached.join(' → '));
+    await ctx.close();
+  }
+
   await browser.close();
   console.log(`\n${pass} passed, ${fail} failed`);
   if (fail) { console.log('failed: ' + failures.join(', ')); process.exit(1); }

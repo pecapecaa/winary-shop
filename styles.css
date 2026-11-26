@@ -3154,3 +3154,15 @@ button {
   border: 1px solid rgba(122, 155, 110, 0.45);
   color: #9dbf8f;
 }
+
+/* The honeypot: present in the page, invisible and unreachable to anyone
+   using it. Not display:none — some bots skip hidden fields, and this is
+   meant to be found. */
+.hp-field {
+  position: absolute;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
